@@ -51,7 +51,11 @@ test('create and view a post', async ({ page }) => {
 
 test('search for a post', async ({ page }) => {
     await page.goto('/?s=Playwright+Test+Post');
-    await expect(page.locator('.wp-block-query.alignfull').getByRole('heading', { name: /Playwright Test Post/i })).toBeVisible();
+    // The first query loop in <main> is the search results in the bundled
+    // block themes; later ones (e.g. Twenty Twenty-Five's "More posts") list
+    // recent posts regardless of the search, so they must not count.
+    const results = page.locator('main .wp-block-query').first();
+    await expect(results.locator('.wp-block-post-title').filter({ hasText: 'Playwright Test Post' })).toBeVisible();
 });
 
 test('edit a post', async ({ page }) => {
