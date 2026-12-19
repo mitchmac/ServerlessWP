@@ -4,7 +4,7 @@
   "description": "",
   "license": "MIT",
   "dependencies": {
-    "serverlesswp": "^0.7.3"
+    "serverlesswp": "^0.7.4"
   },
   "engines": {
     "node": "22.x"
