@@ -34,7 +34,13 @@ class WP_Parser_Grammar {
 	public $lookahead_is_match_possible = array();
 	public $lowest_non_terminal_id;
 	public $highest_terminal_id;
-	public $native_grammar;
+
+	/**
+	 * Map each repetition fragment to its item rule ID and whether it allows zero items.
+	 *
+	 * @var array<int, array{int, bool}>
+	 */
+	public $repetitions = array();
 
 	public function __construct( array $rules ) {
 		$this->inflate( $rules );
@@ -86,6 +92,16 @@ class WP_Parser_Grammar {
 		foreach ( $grammar['grammar'] as $rule_index => $branches ) {
 			$rule_id                 = $rule_index + $grammar['rules_offset'];
 			$this->rules[ $rule_id ] = $branches;
+
+			// Recognize the expansions of X+ and X* from convert-grammar.php.
+			if ( isset( $this->fragment_ids[ $rule_id ] ) && ( $branches[0][1] ?? null ) === $rule_id ) {
+				$item_id      = $branches[0][0];
+				$one_or_more  = array( array( $item_id, $rule_id ), array( $item_id ) );
+				$zero_or_more = array_merge( $one_or_more, array( array( self::EMPTY_RULE_ID ) ) );
+				if ( $branches === $one_or_more || $branches === $zero_or_more ) {
+					$this->repetitions[ $rule_id ] = array( $item_id, $branches === $zero_or_more );
+				}
+			}
 		}
 
 		/**

@@ -101,7 +101,9 @@ class WP_Parser_Node {
 	 * ]
 	 */
 	public function merge_fragment( $node ) {
-		$this->children = array_merge( $this->children, $node->children );
+		foreach ( $node->children as $child ) {
+			$this->children[] = $child;
+		}
 	}
 
 	/**
