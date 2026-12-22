@@ -29,12 +29,13 @@ class WP_Parser {
 	}
 
 	private function parse_recursive( $rule_id ) {
+		// Invalid input can end the token stream before the EOF token.
+		if ( $this->position >= count( $this->tokens ) ) {
+			return false;
+		}
+
 		$is_terminal = $rule_id <= $this->grammar->highest_terminal_id;
 		if ( $is_terminal ) {
-			if ( $this->position >= count( $this->tokens ) ) {
-				return false;
-			}
-
 			if ( WP_Parser_Grammar::EMPTY_RULE_ID === $rule_id ) {
 				return true;
 			}
@@ -61,6 +62,10 @@ class WP_Parser {
 			) {
 				return false;
 			}
+		}
+
+		if ( isset( $this->grammar->repetitions[ $rule_id ] ) ) {
+			return $this->parse_repetition( $rule_id );
 		}
 
 		$rule_name         = $this->grammar->rule_names[ $rule_id ];
@@ -122,5 +127,34 @@ class WP_Parser {
 		}
 
 		return $node;
+	}
+
+	/**
+	 * Parse a repetition without recursing once per item. Inlining a nested
+	 * fragment for each suffix of a long VALUES list would copy its children
+	 * a quadratic number of times.
+	 *
+	 * @param int $rule_id Repetition fragment ID.
+	 * @return WP_Parser_Node|bool The matched items, true for an empty match, or false on failure.
+	 */
+	private function parse_repetition( $rule_id ) {
+		list( $item_id, $allow_empty ) = $this->grammar->repetitions[ $rule_id ];
+
+		$node = new WP_Parser_Node( $rule_id, $this->grammar->rule_names[ $rule_id ] );
+		while ( true ) {
+			$item = $this->parse_recursive( $item_id );
+			if ( false === $item || true === $item ) {
+				// An empty match consumes no tokens, so it cannot be repeated.
+				break;
+			}
+
+			if ( isset( $this->grammar->fragment_ids[ $item_id ] ) ) {
+				$node->merge_fragment( $item );
+			} else {
+				$node->append_child( $item );
+			}
+		}
+
+		return $node->has_child() ? $node : ( $allow_empty || true === $item );
 	}
 }

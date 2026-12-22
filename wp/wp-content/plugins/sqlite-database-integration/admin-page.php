@@ -52,7 +52,11 @@ function sqlite_integration_admin_screen() {
 	</div>
 	<!-- Set the wrapper width to 50em, to improve readability. -->
 	<div style="max-width:50em;">
-		<?php if ( defined( 'SQLITE_DB_DROPIN_VERSION' ) ) : ?>
+		<?php if ( PHP_INT_SIZE < 8 ) : ?>
+			<div class="notice notice-error">
+				<p><?php esc_html_e( 'The SQLite Integration plugin requires 64-bit PHP. Please switch to a 64-bit PHP installation before enabling SQLite.', 'sqlite-database-integration' ); ?></p>
+			</div>
+		<?php elseif ( defined( 'SQLITE_DB_DROPIN_VERSION' ) ) : ?>
 			<div class="notice notice-success">
 				<p><?php esc_html_e( 'SQLite is enabled.', 'sqlite-database-integration' ); ?></p>
 			</div>
